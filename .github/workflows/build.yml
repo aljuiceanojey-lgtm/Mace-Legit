@@ -20,6 +20,34 @@ jobs:
       - name: Build mod
         run: gradle build
 
+      - name: Check mod code is inside the jar
+        shell: bash
+        run: |
+          JAR=$(find build/libs -maxdepth 1 -name '*.jar' \
+            ! -name '*-sources.jar' ! -name '*-dev.jar' | head -n 1)
+
+          if [ -z "$JAR" ]; then
+            echo "ERROR: No mod jar was built."
+            exit 1
+          fi
+
+          echo "Checking $JAR"
+          jar tf "$JAR" > jar-contents.txt
+
+          for file in \
+            fabric.mod.json \
+            com/example/macelegit/MaceLegitClient.class \
+            com/example/macelegit/MaceScreen.class \
+            com/example/macelegit/MaceLogic.class
+          do
+            if ! grep -Fxq "$file" jar-contents.txt; then
+              echo "ERROR: Missing $file"
+              exit 1
+            fi
+          done
+
+          echo "Mod code found in jar."
+
       - uses: actions/upload-artifact@v4
         with:
           name: mace-legit
